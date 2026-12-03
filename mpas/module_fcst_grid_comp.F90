@@ -318,6 +318,9 @@ contains
        call ESMF_TimeIntervalGet(stopTime-currTime, s=dt_cap, rc=rc)
        if (ESMF_LogFoundError(rcToCheck=rc, msg=ESMF_LOGERR_PASSTHRU, line=__LINE__, file=__FILE__)) return
 
+       ! Output at initial time
+       call atmos_model_output (Atmos)
+
        first=.false.
     endif
     

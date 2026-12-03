@@ -719,17 +719,25 @@ contains
     call create_file_timeStamp(timeNow, timeStampOutFile)
 
     ! Output stream
-    if (timeNow .EQ. mpas_output_times(out_file_index)) then
-       call ufs_mpas_write("output", timeStampOutFile, debug)
-       if (phys_diag) call ufs_mpas_write("diag_phys", timeStampOutFile, debug)
-       out_file_index = out_file_index + 1
+    ! (out_file_index/restart_file_index run past the end of their lists once the last
+    !  time has been written, so check the bounds before comparing.)
+    if (allocated(mpas_output_times)) then
+       if (out_file_index <= size(mpas_output_times)) then
+          if (timeNow .EQ. mpas_output_times(out_file_index)) then
+             call ufs_mpas_write("output", timeStampOutFile, debug)
+             if (phys_diag) call ufs_mpas_write("diag_phys", timeStampOutFile, debug)
+             out_file_index = out_file_index + 1
+          end if
+       end if
     end if
 
     ! Restart stream
     if (allocated(mpas_restart_times)) then
-       if (timeNow .EQ. mpas_restart_times(restart_file_index)) then
-          call ufs_mpas_write("restart", timeStampOutFile, debug)
-          restart_file_index = restart_file_index + 1
+       if (restart_file_index <= size(mpas_restart_times)) then
+          if (timeNow .EQ. mpas_restart_times(restart_file_index)) then
+             call ufs_mpas_write("restart", timeStampOutFile, debug)
+             restart_file_index = restart_file_index + 1
+          end if
        end if
     end if
 
