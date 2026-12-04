@@ -524,7 +524,8 @@ contains
     real(kind=RKIND) :: rho1, rho2, tem1, tem2, coeff, rcv, theta_dyn, qv_old
     real(kind=RKIND), pointer :: config_dt
     real(kind=RKIND), pointer :: tracers(:,:,:), rt_diabatic_tend(:,:), rho_zz(:,:), theta_m(:,:)
-    real(kind=RKIND), pointer :: zz(:,:), zgrid(:,:), exner(:,:), exner_b(:,:), rtheta_b(:,:), theta(:,:)
+    real(kind=RKIND), pointer :: zz(:,:), zgrid(:,:), exner(:,:), exner_b(:,:), rtheta_b(:,:)
+    real(kind=RKIND), allocatable :: theta(:,:)    
     real(kind=RKIND), pointer :: rtheta_p(:,:), pressure_b(:,:), pressure_p(:,:), surface_pressure(:), dtheta_dt_mp(:,:)
     logical, allocatable :: per_kg(:)
     integer :: iq_v
@@ -1498,8 +1499,9 @@ contains
     integer, pointer :: cellSolveThreadStart(:), cellSolveThreadEnd(:)
     integer :: iCol, ithread, iLay
     real(kind=RKIND) :: tem1, fzm_p, fzp_p, z0, z1, z2, w1, w2, rho_moist
-    real(kind=RKIND), pointer :: prsi(:,:), prsl(:,:), rho(:,:), exner(:,:), pressure_b(:,:)
+    real(kind=RKIND), pointer :: exner(:,:), pressure_b(:,:)
     real(kind=RKIND), pointer :: pressure_p(:,:), zgrid(:,:), mass(:,:), zz(:,:)
+    real(kind=RKIND), allocatable :: prsi(:,:), prsl(:,:), rho(:,:)
     character(len=*), parameter :: subname = 'atmos_coupling::ufs_mpas_hydrostatic_pressure'
 
     call mpas_log_write(subname //'   Computing hydrostatic pressure for '//trim(when), messageType=MPAS_LOG_WARN)
