@@ -5803,8 +5803,6 @@ module GFS_typedefs
     Model%ntsigma          = get_physics_tracer_index('sigmab', Model)
     Model%ntomega          = get_physics_tracer_index('omegab', Model)
     Model%nqrimef          = get_physics_tracer_index('q_rimef', Model)
-    Model%ntwa             = get_physics_tracer_index('liq_aero', Model)
-    Model%ntia             = get_physics_tracer_index('ice_aero', Model)
     if (Model%cpl_fire) then
     Model%ntfsmoke         = get_physics_tracer_index('fsmoke', Model)
     endif
