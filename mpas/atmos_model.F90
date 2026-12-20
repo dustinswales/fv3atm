@@ -271,12 +271,6 @@ contains
     call ufs_mpas_init(me, master, mpicomm, nConstituents, nwat, times, timee, ttime, calendar,&
                        logUnits, mpas_from_ufs_cnst, ufs_from_mpas_cnst, debug, nlevs, dt_dyn)
 
-    !
-    ! Read in MPAS Stream_list file(s) (master processor only in ufs_mpas_read_stream_lists)
-    !
-    call ufs_mpas_read_stream_lists(me, master, mpicomm)
->>>>>>> 5dd6b8cdd00985f8d8dc0f25413887d31b3ff60b
-
     !> #########################################################################################
     !> #########################################################################################
     !> END MPAS DYCORE INITIALIZATION
