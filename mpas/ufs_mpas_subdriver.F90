@@ -47,6 +47,7 @@ module ufs_mpas_subdriver
   public :: ufs_mpas_write_streams
   public :: ufs_mpas_mpasout_due
   public :: ufs_mpas_history_due
+  public :: ufs_mpas_restart_due
 
   logical :: init_lbc    = .true.
 
@@ -751,6 +752,32 @@ contains
     if (ierr /= 0) return
     ufs_mpas_history_due = (timeNow .EQ. mpas_output_times(out_file_index))
   end function ufs_mpas_history_due
+
+  !> #########################################################################################
+  !> Returns .true. when the next ufs_mpas_write_streams call will write a restart file, and
+  !> the file time stamp (as in restart.<timestamp>.nc).
+  !>
+  !> #########################################################################################
+  logical function ufs_mpas_restart_due(timestamp)
+    use mpas_derived_types, only : mpas_Time_type
+    use mpas_timekeeping,   only : mpas_get_clock_time, mpas_NOW, operator(.EQ.)
+    character(len=*), intent(out) :: timestamp
+    type (mpas_Time_type) :: timeNow
+    character(len=StrKIND) :: stamp
+    integer :: ierr
+
+    ufs_mpas_restart_due = .false.
+    timestamp = ''
+    if (.not. allocated(mpas_restart_times)) return
+    if (restart_file_index > size(mpas_restart_times)) return
+    timeNow = mpas_get_clock_time(clock, mpas_NOW, ierr=ierr)
+    if (ierr /= 0) return
+    ufs_mpas_restart_due = (timeNow .EQ. mpas_restart_times(restart_file_index))
+    if (ufs_mpas_restart_due) then
+       call create_file_timeStamp(timeNow, stamp)
+       timestamp = trim(stamp)
+    end if
+  end function ufs_mpas_restart_due
 
   !> #########################################################################################
   !> Procedure  to write MPAS output/diag_phys/restart streams

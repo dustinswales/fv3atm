@@ -79,9 +79,6 @@ module module_mpas_config
   !> MPAS GWD file
   character(len=256) :: oro_filename="none"
 
-  !> MPAS GWD file
-  character(len=256) :: oro_filename="none"
-
   !> MPAS stream_list files (i.e. runtime contol over which fields to write)
   character(len=256) :: stream_list_history=""
   character(len=256) :: stream_list_restart=""

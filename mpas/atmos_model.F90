@@ -271,11 +271,6 @@ contains
     call ufs_mpas_init(me, master, mpicomm, nConstituents, nwat, times, timee, ttime, calendar,&
                        logUnits, mpas_from_ufs_cnst, ufs_from_mpas_cnst, debug, nlevs, dt_dyn)
 
-    !
-    ! Read in MPAS Stream_list file(s) (master processor only in ufs_mpas_read_stream_lists)
-    !
-    call ufs_mpas_read_stream_lists(me, master, mpicomm)
->>>>>>> 5dd6b8cdd00985f8d8dc0f25413887d31b3ff60b
 
     !> #########################################################################################
     !> #########################################################################################
@@ -572,15 +567,21 @@ contains
     use ufs_mpas_io_diag,    only : ufs_mpas_phys_diag
     use ufs_mpas_io_mpasout, only : ufs_mpas_fill_mpasout
     use ufs_mpas_subdriver,  only : ufs_mpas_write_streams, ufs_mpas_mpasout_due
-    use ufs_mpas_subdriver,  only : ufs_mpas_history_due
+    use ufs_mpas_subdriver,  only : ufs_mpas_history_due, ufs_mpas_restart_due
+    use ufs_mpas_io_phys_restart, only : ufs_mpas_write_phys_restart
     type (atmos_control_type), intent(inout) :: Atmos
     character(len=*), parameter :: subname = 'atmos_model::atmos_model_output'
+    character(len=64) :: timestamp
     if (.not. dycore_only) then
        call ufs_mpas_phys_diag(statein, control, radiation, diag, tbd, surface, coupling)
        ! Copy the CCPP land-surface/PBL state into the MPAS pools before writing a history
        ! (output) or mpasout (da_state) file
        if (ufs_mpas_history_due() .or. ufs_mpas_mpasout_due()) then
           call ufs_mpas_fill_mpasout(statein, control, diag, surface, coupling)
+       endif
+       ! CCPP physics state for a restart, next to the MPAS restart file written below.
+       if (ufs_mpas_restart_due(timestamp)) then
+          call ufs_mpas_write_phys_restart(trim(timestamp), debug)
        endif
     endif
     call ufs_mpas_write_streams(outClock, debug, phys_diag)
