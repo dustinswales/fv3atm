@@ -402,7 +402,8 @@ contains
   !> (k, indexToCellID(i)) of its (nz, nCells) variable.
   !> #########################################################################################
   subroutine transfer_fields(reading, fields, levs, pfile, vdesc, ncs, ncg, debug)
-    use pio,                only : pio_initdecomp, pio_freedecomp, pio_write_darray, pio_read_darray
+    use pio,                only : pio_initdecomp, pio_freedecomp, pio_write_darray, pio_read_darray, &
+                                   pio_syncfile
     use mpas_pool_routines, only : mpas_pool_get_subpool, mpas_pool_get_array
     use mpas_derived_types, only : mpas_pool_type
     use module_mpas_config, only : pio_subsystem_output, pio_subsystem_ic
@@ -473,6 +474,9 @@ contains
           end if
        end do
 
+       ! PIO buffers darray writes per decomposition and writes them out at sync/close;
+       ! flush them before the decomposition is freed.
+       if (.not. reading) call pio_syncfile(pfile)
        call pio_freedecomp(iosys, iodesc)
        deallocate(compdof, buf)
     end do
