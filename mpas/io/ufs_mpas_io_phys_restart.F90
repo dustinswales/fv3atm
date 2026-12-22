@@ -181,10 +181,46 @@ contains
     call transfer_fields(.true., fields, levs, pfile, vdesc, ncs, ncg, debug)
     call pio_closefile(pfile)
 
-    ! Surface properties: transfer arrays -> GFS_sfcprop
+    ! Surface properties: transfer arrays -> GFS_sfcprop. On reading, Sfc_io_transfer also
+    ! rederives the land/lake/ocean fractions, slmsk and stype as UFS-FV3 does after reading
+    ! its orography and sfc_data files (e.g. stype 14 -> 0, zorlwav = zorlw). UFS-MPAS sets
+    ! the fractions once at initialization and never applies that logic in a continuous
+    ! run, so keep them and take slmsk/stype as written.
+    call sfc_keep(.true.)
     call sfc%copy_to_grid(control, Atm_block, surface, sfc_warm_start)
+    call sfc_keep(.false.)
 
     deallocate(fields, vdesc, levs)
+
+  contains
+
+    subroutine sfc_keep(save)
+      logical, intent(in) :: save
+      real(kind_phys), allocatable, save :: landfrac(:), lakefrac(:), oceanfrac(:), zorlwav(:)
+      integer :: i, k
+      if (save) then
+         landfrac = surface%landfrac ; lakefrac = surface%lakefrac
+         oceanfrac = surface%oceanfrac
+         if (associated(surface%zorlwav)) zorlwav = surface%zorlwav
+         return
+      end if
+      surface%landfrac = landfrac ; surface%lakefrac = lakefrac ; surface%oceanfrac = oceanfrac
+      if (associated(surface%zorlwav)) surface%zorlwav = zorlwav
+      deallocate(landfrac, lakefrac, oceanfrac)
+      if (allocated(zorlwav)) deallocate(zorlwav)
+      do k = 1, size(sfc%name2)
+         select case (trim(sfc%name2(k)))
+         case ('slmsk')
+            do i = 1, size(surface%slmsk)
+               surface%slmsk(i) = sfc%var2(i,1,k)
+            end do
+         case ('stype')
+            do i = 1, size(surface%stype)
+               surface%stype(i) = nint(sfc%var2(i,1,k))
+            end do
+         end select
+      end do
+    end subroutine sfc_keep
 
   end subroutine ufs_mpas_read_phys_restart
 
@@ -265,6 +301,8 @@ contains
     if (associated(diag%toticeb)) call add2('diag_toticeb', diag%toticeb)
     if (associated(diag%totsnwb)) call add2('diag_totsnwb', diag%totsnwb)
     if (associated(diag%totgrpb)) call add2('diag_totgrpb', diag%totgrpb)
+    if (associated(diag%frzr))    call add2('diag_frzr',    diag%frzr)
+    if (associated(diag%frzrb))   call add2('diag_frzrb',   diag%frzrb)
     if (associated(diag%srunoff)) call add2('diag_srunoff', diag%srunoff)
     if (associated(diag%runoff))  call add2('diag_runoff',  diag%runoff)
     if (associated(diag%totprcpb) .and. associated(diag%cnvprcpb)) then

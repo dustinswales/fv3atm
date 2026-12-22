@@ -49,7 +49,10 @@ module ufs_mpas_io_restart
        var_info_type('rw'                              , 'real'      , 2), &
        var_info_type('rw_p'                            , 'real'      , 2), &
        var_info_type('rho_p'                           , 'real'      , 2), &
-       var_info_type('surface_pressure'                , 'real'      , 1)  &
+       var_info_type('surface_pressure'                , 'real'      , 1), &
+       ! Set after the CCPP microphysics (ufs_microphysics_to_mpas) and used by the next
+       ! step's dynamics (atm_recover_large_step_variables).
+       var_info_type('rt_diabatic_tend'                , 'real'      , 2)  &
     ]
 
 contains

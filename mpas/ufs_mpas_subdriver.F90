@@ -562,10 +562,13 @@ contains
        end if
     endif
 
-    ! Initialize microphysics diabatic heting rate
-    call mpas_pool_get_subpool(domain_ptr % blocklist % structs, 'tend', tend_pool)
-    call mpas_pool_get_array(tend_pool, 'rt_diabatic_tend', rt_diabatic_tend)
-    rt_diabatic_tend(:,:) = 0.0_RKIND
+    ! Initialize microphysics diabatic heting rate. A restart has it from the restart file
+    ! (set by the previous step's microphysics, used by the next step's dynamics).
+    if (.not. restart_run) then
+       call mpas_pool_get_subpool(domain_ptr % blocklist % structs, 'tend', tend_pool)
+       call mpas_pool_get_array(tend_pool, 'rt_diabatic_tend', rt_diabatic_tend)
+       rt_diabatic_tend(:,:) = 0.0_RKIND
+    end if
 
     call mpas_log_write('Successful initialization of MPAS dynamical core')
 
