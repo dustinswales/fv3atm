@@ -455,6 +455,52 @@ contains
     end if
 
   end subroutine ufs_mpas_read_warm_start
+
+  !> #########################################################################################
+  !> Procedure to read the restart stream (restart_filename) over the initial-condition
+  !> fields, for a restart run. The file must be valid at the start of the MPAS clock (the
+  !> restart time). The time levels are not initialized afterwards, and atm_mpas_init_block
+  !> treats the state as a restart (config_do_restart).
+  !>
+  !> #########################################################################################
+  subroutine ufs_mpas_read_restart(debug)
+    use pio,                 only : pio_closefile
+    use mpas_derived_types,  only : mpas_pool_type, MPAS_STREAM_MGR_NOERR
+    use mpas_pool_routines,  only : mpas_pool_get_subpool, mpas_pool_get_array
+    use mpas_timekeeping,    only : mpas_get_clock_time, mpas_get_time, mpas_START_TIME, mpas_NOW
+    use module_mpas_config,  only : restart_filename, pioid_restart
+    use mpas_log,            only : mpas_log_write
+    use mpas_derived_types,  only : MPAS_Time_Type, MPAS_LOG_CRIT
+
+    ! Arguments
+    logical, intent(in) :: debug
+    ! Locals
+    type(mpas_pool_type), pointer :: state
+    type(MPAS_Time_Type) :: startTime
+    character(len=StrKIND) :: startTimeStamp
+    character(len=StrKIND), pointer :: xtime
+    integer :: ierr
+    character(len=*), parameter :: subname = 'ufs_mpas_io::ufs_mpas_read_restart'
+
+    call mpas_log_write('Reading in MPAS restart file: '//trim(restart_filename))
+    call dyn_mpas_read_write_stream(clock, 'r', 'restart', pio_file_desc=pioid_restart, ierr=ierr, &
+                                    timeLevel=1, whence=mpas_NOW, nRecord=1, debug=debug)
+    if (ierr /= MPAS_STREAM_MGR_NOERR) then
+       call mpas_log_write(subname // " Could not read from ''restart'' stream ", messageType=MPAS_LOG_CRIT)
+    end if
+    call pio_closefile(pioid_restart)
+
+    ! The file must be valid at the restart time (start of the MPAS clock).
+    startTime = mpas_get_clock_time(clock, mpas_START_TIME, ierr)
+    call mpas_get_time(startTime, dateTimeString=startTimeStamp, ierr=ierr)
+    call mpas_pool_get_subpool(domain_ptr % blocklist % structs, 'state', state)
+    call mpas_pool_get_array(state, 'xtime', xtime, timelevel=1)
+    if (trim(xtime) /= trim(startTimeStamp)) then
+       call mpas_log_write(subname // ' Restart file valid at '//trim(xtime)// &
+                           ', but the forecast restarts at '//trim(startTimeStamp), messageType=MPAS_LOG_CRIT)
+    end if
+
+  end subroutine ufs_mpas_read_restart
  !> ########################################################################################
  !>
  !> subroutine dyn_mpas_exchange_halo

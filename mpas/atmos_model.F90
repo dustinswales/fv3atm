@@ -32,6 +32,7 @@ module atmos_model_mod
   use module_mpas_config,    only : ic_filename, lbc_filename, oro_filename, nCellsSolve, nCellsGlobal
   use module_mpas_config,    only : stream_list_history, stream_list_restart, stream_list_diag, stream_list_mpasout
   use module_mpas_config,    only : warm_start, warm_start_filename
+  use module_mpas_config,    only : restart_run, restart_filename, restart_phys_filename
   use module_mpas_config,    only : lonCell, latCell, areaCellGlobal
   use module_mpas_config,    only : mpas_errfile_funit, mpas_errfilename
   use module_mpas_config,    only : mpas_logfile_funit, mpas_logfilename
@@ -85,7 +86,7 @@ module atmos_model_mod
   namelist /atmos_model_nml/ blocksize, dycore_only, phys_diag, debug, ccpp_suite, ic_filename,&
        lbc_filename, oro_filename, regional, stream_list_history, stream_list_restart,       &
        stream_list_diag, stream_list_mpasout, constituents_file, warm_start, warm_start_filename, &
-       constituents_file
+       restart_run, restart_filename, restart_phys_filename
 
   ! Component Timers
   real(MPAS_kind_phys) :: setupClock = 0., atmiClock = 0., radClock = 0., physClock = 0., &
@@ -108,6 +109,8 @@ contains
   subroutine atmos_model_init(Atmos, mpicomm, calendar, CurrTime, StartTime, StopTime)
     use ufs_mpas_subdriver,     only : ufs_mpas_init
     use ufs_mpas_io_cold,       only : ufs_mpas_open_init, ufs_mpas_open_oro
+    use ufs_mpas_io_restart,    only : ufs_mpas_open_restart
+    use ufs_mpas_io_phys_restart, only : ufs_mpas_read_phys_restart
     use ufs_mpas_io_lbc,        only : ufs_mpas_init_lbc
     use ufs_mpas_io,            only : ufs_mpas_landuse_read
     use ufs_mpas_io_mpasout,    only : ufs_mpas_open_warm_start, ufs_mpas_init_mpasout
@@ -144,6 +147,7 @@ contains
     integer              :: nlbc            !< Number of LBC files for simulation
     character(len=:), pointer, dimension(:) :: input_nml_file => null()
     character(len=*), parameter :: subname = 'atmos_model::atmos_model_init'
+    character(len=64) :: phys_restart_time, curr_time_stamp
 
     ! Start timer for this procedure (init).
     start_time = MPI_Wtime()
@@ -211,6 +215,28 @@ contains
     call mpi_bcast(stream_list_mpasout, len(stream_list_mpasout), MPI_CHARACTER, master, mpicomm, ierr)
     call mpi_bcast(warm_start,          1,                        MPI_LOGICAL,   master, mpicomm, ierr)
     call mpi_bcast(warm_start_filename, len(warm_start_filename), MPI_CHARACTER, master, mpicomm, ierr)
+    call mpi_bcast(restart_run,         1,                        MPI_LOGICAL,   master, mpicomm, ierr)
+    call mpi_bcast(restart_filename,    len(restart_filename),    MPI_CHARACTER, master, mpicomm, ierr)
+    call mpi_bcast(restart_phys_filename, len(restart_phys_filename), MPI_CHARACTER, master, mpicomm, ierr)
+
+    ! A restart continues a forecast; a warm start begins a new one from an mpasout file.
+    if (warm_start .and. restart_run) then
+       print*,'ERROR: warm_start and restart_run cannot both be .true. in atmos_model_nml'
+       stop
+    end if
+
+    ! Restart: the MPAS clock starts at the restart time, the current time of the model clock
+    ! (start time + fhrot in model_configure). The CCPP forecast hour and time step count
+    ! (control%fhour, control%kdt) still count from the initial time (bdat, below).
+    if (restart_run) then
+       if (CurrTime <= StartTime) then
+          print*,'ERROR: restart_run = .true. but the model clock starts at its start time;', &
+                 ' set fhrot in model_configure to the restart forecast hour'
+          stop
+       end if
+       call ESMF_TimeIntervalGet(StopTime-CurrTime, s=ttime, rc=rc)
+       call ESMF_TimeGet (CurrTime, YY=times(1),MM=times(2),DD=times(3),H=times(4),M=times(5),S=times(6),rc=rc)
+    end if
     call mpi_bcast(constituents_file,   len(constituents_file),   MPI_CHARACTER, master, mpicomm, ierr)
 
     !
@@ -233,11 +259,21 @@ contains
     ! Open (PIO) the mpasout (da_state) file for a warm start. It is read in ufs_mpas_init,
     ! after the IC file, and replaces the state and the cycled physics fields.
     ! The CCPP physics are then initialized as a restart (no cold-start initialization).
-    restart = warm_start
+    restart = warm_start .or. restart_run
     if (warm_start) then
        call ufs_mpas_open_warm_start(ierr)
        if (ierr/=0) then
           print*,'ERROR: Could not open MPAS warm-start file ', trim(warm_start_filename)
+          stop
+       end if
+    end if
+
+    ! Open (PIO) the restart file (dynamics). It is read in ufs_mpas_init, after the IC file,
+    ! and replaces the state. The physics restart file is read below, before CCPP init.
+    if (restart_run) then
+       call ufs_mpas_open_restart(ierr)
+       if (ierr/=0) then
+          print*,'ERROR: Could not open MPAS restart file ', trim(restart_filename)
           stop
        end if
     end if
@@ -345,7 +381,8 @@ contains
 
     ! Standalone MPAS skips the per-cell surface-property initialization when cycling
     ! (config_do_DAcycling): the warm-start file already holds those fields.
-    if (.not. warm_start) call ufs_mpas_landuse_update(doyc)
+    ! A restart keeps them too (physics restart file).
+    if (.not. (warm_start .or. restart_run)) call ufs_mpas_landuse_update(doyc)
     doyc = -999
 
     ! Populate UFSATM data containers with MPAS "input" stream. We need to do this becuase
@@ -359,6 +396,21 @@ contains
     ! Warm start: copy the cycled physics state read from the mpasout file into CCPP.
     ! (After ufs_mpas_to_physics, which sets the air density used to convert the fluxes.)
     if (warm_start) call ufs_mpas_warm_start_to_physics(control, statein, surface, tbd)
+
+    ! Restart: read the CCPP physics state over what the copies above set (surface
+    ! properties, physics arrays, accumulators), before the CCPP init steps, as UFS-FV3
+    ! reads its sfc_data/phy_data restart files before CCPP init.
+    if (restart_run) then
+       call ufs_mpas_read_phys_restart(restart_phys_filename, phys_restart_time, debug)
+       call ESMF_TimeGet(CurrTime, YY=cdat(1),MM=cdat(2),DD=cdat(3),H=cdat(5),M=cdat(6),S=cdat(7),rc=rc)
+       write(curr_time_stamp,'(i4.4,"-",i2.2,"-",i2.2,"_",i2.2,".",i2.2,".",i2.2)') &
+            cdat(1), cdat(2), cdat(3), cdat(5), cdat(6), cdat(7)
+       if (trim(phys_restart_time) /= trim(curr_time_stamp)) then
+          call mpas_log_write(subname//' Physics restart file '//trim(restart_phys_filename)//' valid at '// &
+                              trim(phys_restart_time)//', but the forecast restarts at '//trim(curr_time_stamp), &
+                              messageType=MPAS_LOG_CRIT)
+       end if
+    end if
 
     ! Register CCPP
     call CCPP_step (step="register", nblks=Atmos % nblks, ierr=ierr, dycore='mpas')

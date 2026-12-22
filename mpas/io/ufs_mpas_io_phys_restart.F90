@@ -136,9 +136,9 @@ contains
   end subroutine ufs_mpas_write_phys_restart
 
   !> #########################################################################################
-  !> Read restart_phys.<t>.nc into the CCPP data containers. Call after the CCPP physics
-  !> have been initialized (CCPP "physics_init" step), so their arrays are allocated, and
-  !> with control%restart = .true. so the schemes do not reinitialize the state.
+  !> Read restart_phys.<t>.nc into the CCPP data containers. Call after the containers are
+  !> allocated and filled from MPAS (MPAS_initialize, ufs_mpas_*_to_physics) and before the
+  !> CCPP init steps, with control%restart = .true., as UFS-FV3 reads its restart files.
   !>
   !> \param[in]  filename   Physics restart file
   !> \param[out] valid_time File time stamp (YYYY-MM-DD_hh.mm.ss), for the caller to check

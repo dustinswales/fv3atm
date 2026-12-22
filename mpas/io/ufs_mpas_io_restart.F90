@@ -53,5 +53,26 @@ module ufs_mpas_io_restart
     ]
 
 contains
-  
+
+  !> #########################################################################################
+  !> Procedure to open (PIO) the restart file (restart_filename) for a restart run. It is
+  !> read in ufs_mpas_init (ufs_mpas_read_restart), after the initial-condition file.
+  !>
+  !> #########################################################################################
+  subroutine ufs_mpas_open_restart(ierr)
+    use pio,                only : pio_openfile, pio_nowrite
+    use module_mpas_config, only : restart_filename, pioid_restart, pio_iotype, pio_subsystem_ic
+    integer, intent(out) :: ierr
+    logical :: file_exists
+
+    ierr = 0
+    inquire(file=trim(restart_filename), exist=file_exists)
+    if (file_exists) then
+       ierr = pio_openfile(pio_subsystem_ic, pioid_restart, pio_iotype, trim(restart_filename), pio_nowrite)
+    else
+       ierr = -1
+    end if
+
+  end subroutine ufs_mpas_open_restart
+
 end module ufs_mpas_io_restart

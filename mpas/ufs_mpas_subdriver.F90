@@ -20,7 +20,7 @@ module ufs_mpas_subdriver
   use mpas_derived_types, only : MPAS_LOG_ERR, MPAS_LOG_CRIT
   use mpas_log,           only : mpas_log_write
   use module_mpas_config, only : pioid_ic, pioid_restart, oro_filename
-  use module_mpas_config, only : warm_start
+  use module_mpas_config, only : warm_start, restart_run
   use module_mpas_config, only : fcst_mpi_comm
   use module_mpas_config, only : zref, zref_edge, sphere_radius, pref, pref_edge
   use module_mpas_config, only : maxNCells, maxEdges, nVertLevels
@@ -34,7 +34,7 @@ module ufs_mpas_subdriver
   use module_mpas_config, only : pio_subsystem_ic, pioid_oro
   use ufs_mpas_tools
   use ufs_mpas_io_mod
-  use ufs_mpas_io,        only : ufs_mpas_read_warm_start
+  use ufs_mpas_io,        only : ufs_mpas_read_warm_start, ufs_mpas_read_restart
   use ufs_mpas_boundaries
   use ufs_mpas_constituents
 
@@ -445,13 +445,10 @@ contains
     end if
 
     !
-    ! Read in restart data.
+    ! Restart: read the restart stream over the IC fields (the IC file still provides the
+    ! mesh and the static fields).
     !
-    if (config_do_restart) then
-       call mpas_log_write('Reading in MPAS restart stream.')
-       call dyn_mpas_read_write_stream(clock, 'r', 'restart', pio_file_desc=pioid_restart, ierr=ierr, &
-                                       timeLevel=1, whence=mpas_NOW, nRecord=1, debug=debug)
-    end if
+    if (config_do_restart) call ufs_mpas_read_restart(debug)
 
     if (.not. config_do_restart) then
        call mpas_log_write('Initializing time levels')
@@ -1224,7 +1221,13 @@ contains
     !
     call mpas_pool_add_config(configPool, 'config_block_decomp_file_prefix',       mpas_block_decomp_file_prefix)
     !
-    call mpas_pool_add_config(configPool, 'config_do_restart',                     mpas_do_restart)
+    ! A restart is requested with restart_run in atmos_model_nml, which also restarts the
+    ! CCPP physics; mpas_do_restart alone would restart the dynamics only.
+    if (mpas_do_restart .and. .not. restart_run) then
+       call mpas_log_write('read_mpas_namelist: set restart_run = .true. in atmos_model_nml '// &
+                           'for a restart (mpas_do_restart restarts only the dynamics)', messageType=MPAS_LOG_CRIT)
+    end if
+    call mpas_pool_add_config(configPool, 'config_do_restart',                     restart_run)
     !
     call mpas_pool_add_config(configPool, 'config_print_global_minmax_vel',        mpas_print_global_minmax_vel)
     call mpas_pool_add_config(configPool, 'config_print_detailed_minmax_vel',      mpas_print_detailed_minmax_vel)

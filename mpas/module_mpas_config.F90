@@ -66,6 +66,13 @@ module module_mpas_config
   logical            :: warm_start = .false.
   character(len=256) :: warm_start_filename = "mpasout.nc"
 
+  !> Restart (continue a forecast) from the restart files written at restart_fh (via UFSATM
+  !> NML): the dynamics (restart.<t>.nc) and the CCPP physics (restart_phys.<t>.nc). The
+  !> model clock must start at the restart time (fhrot in model_configure).
+  logical            :: restart_run = .false.
+  character(len=256) :: restart_filename = "restart.nc"
+  character(len=256) :: restart_phys_filename = "restart_phys.nc"
+
   !> MPAS Lateral Boundary Condition file(s) (via UFSATM NML)
   integer, parameter :: max_lbc_files = 1000
   character(len=256) :: lbc_filename(max_lbc_files) = ""
