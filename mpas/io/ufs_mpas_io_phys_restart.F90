@@ -57,6 +57,13 @@ module ufs_mpas_io_phys_restart
   type(block_control_type),                     save :: Atm_block
   logical,                                      save :: atm_block_ready = .false.
 
+  !> Limited area: boundary values (lbc_scalars, time level 2) of the scalars, (im, nVertLevels,
+  !> num_scalars). Scalars without LBC data (e.g. o3mr, sgs_tke) are held at the state of the
+  !> first LBC call, i.e. at the first dynamics step, after the first physics step (which
+  !> fills o3mr from climatology when the IC has none). A restart reads them back into
+  !> lbc_hold_scalars (ufs_mpas_boundaries) for its first LBC call.
+  real(kind_phys), allocatable, target, save :: lbc_buf(:,:,:)
+
   !> FV3 writes the surface fields as a restart (warm start) file; so do we.
   logical, parameter :: sfc_warm_start = .true.
 
@@ -91,6 +98,7 @@ contains
     ! Copy the surface properties into the transfer arrays, then build the field list.
     call build_field_list(fields, ncs, ncg)
     call sfc%copy_from_grid(control, Atm_block, surface)
+    call lbc_buf_exchange(.false.)
 
     ! Create the file (netCDF format as set by pio_netcdf_format in ufs.configure)
     if (pio_iotype == PIO_IOTYPE_NETCDF .or. pio_iotype == PIO_IOTYPE_PNETCDF) then
@@ -180,6 +188,7 @@ contains
     call find_vars(pfile, fields, vdesc)
     call transfer_fields(.true., fields, levs, pfile, vdesc, ncs, ncg, debug)
     call pio_closefile(pfile)
+    call lbc_buf_exchange(.true.)
 
     ! Surface properties: transfer arrays -> GFS_sfcprop. On reading, Sfc_io_transfer also
     ! rederives the land/lake/ocean fractions, slmsk and stype as UFS-FV3 does after reading
@@ -247,6 +256,7 @@ contains
     integer, pointer :: nCellsSolve
     integer :: nf, n, k, nb
     character(len=8) :: cb
+    character(len=StrKIND), allocatable :: names(:)
 
     call mpas_pool_get_dimension(domain_ptr % blocklist % dimensions, 'nCellsSolve', nCellsSolve)
     ncs = nCellsSolve
@@ -313,6 +323,15 @@ contains
        end do
     end if
 
+    ! 4) Limited area: boundary values of the scalars (see lbc_buf).
+    call lbc_scalar_names(names)
+    if (allocated(names)) then
+       if (.not. allocated(lbc_buf)) allocate(lbc_buf(ncs, control%levs, size(names)))
+       do n = 1, size(names)
+          call add3('lbc_hold_'//trim(names(n)), lbc_buf(:,:,n))
+       end do
+    end if
+
     allocate(fields(nf))
     fields(:) = list(1:nf)
 
@@ -359,6 +378,64 @@ contains
   !> One physics block per CCPP chunk, on a 1 x im "grid" (the MPAS cells), so that the
   !> fv3atm_sfc_io transfer routines map physics column i to transfer-array element (i,1).
   !> #########################################################################################
+  !> Names of the scalars in the limited-area boundary state (lbc_scalars); not allocated
+  !> without lateral boundary conditions.
+  subroutine lbc_scalar_names(names)
+    use mpas_derived_types, only : mpas_pool_type, field3DReal
+    use mpas_pool_routines, only : mpas_pool_get_subpool, mpas_pool_get_field, mpas_pool_get_config
+    character(len=StrKIND), allocatable, intent(out) :: names(:)
+    type(mpas_pool_type), pointer :: lbc
+    type(field3DReal),    pointer :: lbc_scalars
+    logical,              pointer :: apply_lbcs
+    nullify(apply_lbcs)
+    call mpas_pool_get_config(domain_ptr % blocklist % configs, 'config_apply_lbcs', apply_lbcs)
+    if (.not. associated(apply_lbcs)) return
+    if (.not. apply_lbcs) return
+    call mpas_pool_get_subpool(domain_ptr % blocklist % structs, 'lbc', lbc)
+    call mpas_pool_get_field(lbc, 'lbc_scalars', lbc_scalars, 2)
+    allocate(names(size(lbc_scalars % constituentNames)))
+    names(:) = lbc_scalars % constituentNames(:)
+  end subroutine lbc_scalar_names
+
+  !> Writing (reading = .false.): lbc_scalars (time level 2) -> lbc_buf.
+  !> Reading: lbc_buf -> lbc_hold_scalars, including the halo cells (exchanged through the
+  !> scalars_tend array, which ufs_physics_to_mpas resets before each use).
+  subroutine lbc_buf_exchange(reading)
+    use mpas_kind_types,     only : RKIND
+    use mpas_derived_types,  only : mpas_pool_type
+    use mpas_pool_routines,  only : mpas_pool_get_subpool, mpas_pool_get_array
+    use ufs_mpas_io,         only : dyn_mpas_exchange_halo
+    use ufs_mpas_boundaries, only : lbc_hold_scalars
+    logical, intent(in) :: reading
+    type(mpas_pool_type), pointer :: pool
+    real(RKIND), pointer :: a(:,:,:)
+    integer :: i, k, j, ncs, nlev, nscal
+    if (.not. allocated(lbc_buf)) return
+    ncs = size(lbc_buf, 1) ; nlev = size(lbc_buf, 2) ; nscal = size(lbc_buf, 3)
+    if (.not. reading) then
+       call mpas_pool_get_subpool(domain_ptr % blocklist % structs, 'lbc', pool)
+       call mpas_pool_get_array(pool, 'lbc_scalars', a, 2)
+       do j = 1, nscal ; do k = 1, nlev ; do i = 1, ncs
+          lbc_buf(i,k,j) = real(a(j,k,i), kind_phys)
+       end do ; end do ; end do
+       return
+    end if
+    if (.not. allocated(lbc_hold_scalars)) then
+       call mpas_log_write('ufs_mpas_io_phys_restart: lbc_hold_scalars not allocated', &
+                           messageType=MPAS_LOG_CRIT)
+    end if
+    call mpas_pool_get_subpool(domain_ptr % blocklist % structs, 'tend', pool)
+    call mpas_pool_get_array(pool, 'scalars_tend', a)
+    a(:,:,:) = 0._RKIND
+    do j = 1, nscal ; do k = 1, nlev ; do i = 1, ncs
+       a(j,k,i) = real(lbc_buf(i,k,j), RKIND)
+    end do ; end do ; end do
+    call dyn_mpas_exchange_halo('scalars_tend', .false.)
+    lbc_hold_scalars(:,:,:) = a(:,:,:)
+    a(:,:,:) = 0._RKIND
+    deallocate(lbc_buf)
+  end subroutine lbc_buf_exchange
+
   subroutine setup_atm_block(control, im)
     use GFS_typedefs, only : GFS_control_type
     type(GFS_control_type), intent(in) :: control

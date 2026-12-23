@@ -116,6 +116,7 @@ contains
     use ufs_mpas_io_mpasout,    only : ufs_mpas_open_warm_start, ufs_mpas_init_mpasout
     use atmos_coupling_mod,     only : ufs_mpas_to_physics, ufs_mpas_grid_to_physics, ufs_mpas_sfc_to_physics
     use atmos_coupling_mod,     only : ufs_mpas_landuse_update, ufs_mpas_gwd_to_physics, ufs_mpas_surface_update
+    use atmos_coupling_mod,     only : ufs_mpas_sfc_rad_update
     use atmos_coupling_mod,     only : ufs_mpas_reference_pressure, ufs_mpas_warm_start_to_physics
     use MPAS_init,              only : MPAS_initialize
 
@@ -381,8 +382,10 @@ contains
 
     ! Standalone MPAS skips the per-cell surface-property initialization when cycling
     ! (config_do_DAcycling): the warm-start file already holds those fields.
-    ! A restart keeps them too (physics restart file).
-    if (.not. (warm_start .or. restart_run)) call ufs_mpas_landuse_update(doyc)
+    ! A restart runs it: it uses only the IC file, so it sets the MPAS-side surface fields
+    ! (thc, z0, sfc_emibck, mavail and xicem outside land, ...) as the continuous run did;
+    ! sfc_albedo/sfc_emiss are reset from the restarted CCPP surface below.
+    if (.not. warm_start) call ufs_mpas_landuse_update(doyc)
     doyc = -999
 
     ! Populate UFSATM data containers with MPAS "input" stream. We need to do this becuase
@@ -410,6 +413,9 @@ contains
                               trim(phys_restart_time)//', but the forecast restarts at '//trim(curr_time_stamp), &
                               messageType=MPAS_LOG_CRIT)
        end if
+       ! sfc_albedo/sfc_emiss (passed to radiation at each step) as the continuous run set
+       ! them after its last physics step, from the restarted surface state.
+       call ufs_mpas_sfc_rad_update(surface, control)
     end if
 
     ! Register CCPP

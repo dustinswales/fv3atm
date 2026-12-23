@@ -7,12 +7,18 @@
 !> ###########################################################################################
 module ufs_mpas_boundaries
   use mpas_atm_boundaries, only : LBC_intv_end
+  use mpas_kind_types,     only : RKIND_mod => RKIND
   use ufs_mpas_io
   use ufs_mpas_io_lbc
 
   implicit none
 
   public :: ufs_mpas_atm_update_bdy_tend, ufs_mpas_atm_bdy_checks
+
+  !> Scalars without LBC data (e.g. o3mr, sgs_tke) are held at the model's initial values on
+  !> the boundary. A restart starts after the initial time, so ufs_mpas_atm_core_init saves
+  !> the initial-condition scalars here (before reading the restart file) for the first call.
+  real(kind=RKIND_mod), allocatable, public :: lbc_hold_scalars(:,:,:)
   
 contains
 
@@ -195,7 +201,11 @@ contains
        pio_ierr = pio_inq_varid(pioid_lbc, trim(lbc_scalars_field % constituentNames(j)), varid)
        if (pio_ierr /= pio_noerr) then
           if (firstCall) then
-             scalars(j,:,:) = state_scalars(j,:,:)
+             if (allocated(lbc_hold_scalars)) then
+                scalars(j,:,:) = lbc_hold_scalars(j,:,:)
+             else
+                scalars(j,:,:) = state_scalars(j,:,:)
+             end if
              call mpas_log_write('No LBC data for '//trim(lbc_scalars_field % constituentNames(j))// &
                                  ': boundary held at initial values')
           else
@@ -203,6 +213,7 @@ contains
           end if
        end if
     end do
+    if (firstCall .and. allocated(lbc_hold_scalars)) deallocate(lbc_hold_scalars)
     
 
     call mpas_pool_get_array(mesh, 'cellsOnEdge', cellsOnEdge)

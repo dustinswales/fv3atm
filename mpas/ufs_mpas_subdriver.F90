@@ -448,7 +448,15 @@ contains
     ! Restart: read the restart stream over the IC fields (the IC file still provides the
     ! mesh and the static fields).
     !
-    if (config_do_restart) call ufs_mpas_read_restart(debug)
+    if (config_do_restart) then
+       ! Scalars without LBC data are held at their initial values on the boundary
+       ! (ufs_mpas_atm_update_bdy_tend); keep the initial-condition values for that.
+       call mpas_pool_get_subpool(domain_ptr % blocklist % structs, 'state', state)
+       call mpas_pool_get_array(state, 'scalars', field_3d_real, timeLevel=1)
+       lbc_hold_scalars = field_3d_real
+       nullify(state, field_3d_real)
+       call ufs_mpas_read_restart(debug)
+    end if
 
     if (.not. config_do_restart) then
        call mpas_log_write('Initializing time levels')
