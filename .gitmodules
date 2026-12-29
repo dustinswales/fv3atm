@@ -10,6 +10,8 @@
   path = ccpp/physics
   url = https://github.com/ufs-community/ccpp-physics
   branch = ufs/dev
+  url = https://github.com/dustinswales/ccpp-physics
+  branch = barlage/pet_units_fix
 [submodule "upp"]
   path = upp
   url = https://github.com/NOAA-EMC/UPP
