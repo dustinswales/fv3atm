@@ -312,7 +312,6 @@ if (MPAS)
     ${coupling_srcs}
     ${io_srcs}
     ${ufs_srcs}
-    ccpp/data/MPAS_typedefs.F90
     ccpp/driver/MPAS_init.F90
     # FV3 physics/surface restart field lists, reused for the UFS-MPAS physics restart
     # (ufs_mpas_io_phys_restart). Only their non-FMS-I/O routines are called.

@@ -103,7 +103,7 @@ contains
     ! Tracers and theta_m, in the MPAS convention. These are converted to the physics tracers and
     ! temperature (statein % qgrs/tgrs/tgri) by the CCPP interstitial schemes mpas_tracer_to_physics
     ! and mpas_theta_m_to_physics, in the CCPP init and timestep_init phases.
-    call ufs_mpas_to_coupling_data(mpas_from_ufs_cnst)
+    call ufs_mpas_to_mpas_stateout(mpas_from_ufs_cnst)
 
     ! Copy fields from MPAS data containers to physics data containers.
     ! [k, i] -> [i, k]
@@ -191,13 +191,12 @@ contains
 
   !> #########################################################################################
   !> Procedure to copy the MPAS state needed by the CCPP interstitial schemes in
-  !> ccpp/interstitials/mpas, from the MPAS pools to MPAS_coupling_data.
+  !> ccpp/interstitials/mpas, from the MPAS pools to MPAS_stateout.
   !> [k, i] -> [i, k], and MPAS scalar order -> UFS tracer order. No conversions are made here.
   !>
   !> #########################################################################################
-  subroutine ufs_mpas_to_coupling_data(mpas_from_ufs_cnst)
-    use MPAS_coupling_data, only : q_dry, is_per_kg_air, dt_mpas, coupling_rvord => rvord
-    use MPAS_coupling_data, only : coupling_theta_m => theta_m, coupling_exner => exner, coupling_rho_zz => rho_zz
+  subroutine ufs_mpas_to_mpas_stateout(mpas_from_ufs_cnst)
+    use MPAS_typedefs,      only : MPAS_stateout, is_per_kg_air, mpas_rvord, mpas_dt
     use mpas_derived_types, only : mpas_pool_type
     use mpas_pool_routines, only : mpas_pool_get_subpool, mpas_pool_get_array
     use mpas_pool_routines, only : mpas_pool_get_dimension, mpas_pool_get_config
@@ -232,8 +231,8 @@ contains
     call mpas_pool_get_array(diag_pool,  'exner',   exner)
     call mpas_pool_get_config(domain_ptr % blocklist % configs, 'config_dt', config_dt)
 
-    dt_mpas        = config_dt
-    coupling_rvord = rvord
+    mpas_dt    = config_dt
+    mpas_rvord = rvord
 
     ! Identify which scalars need conversion to dry mass or number mixing ratios.
     allocate(per_kg(num_scalars))
@@ -247,16 +246,16 @@ contains
        do iCol = cellSolveThreadStart(ithread),cellSolveThreadEnd(ithread)
           do iLay = 1,nVertLevels
              do iTracer = 1,num_scalars
-                q_dry(iCol,iLay,mpas_from_ufs_cnst(iTracer)) = tracers(iTracer,iLay,iCol)
+                MPAS_stateout % q_dry(iCol,iLay,mpas_from_ufs_cnst(iTracer)) = tracers(iTracer,iLay,iCol)
              end do
-             coupling_theta_m(iCol,iLay) = theta_m(iLay,iCol)
-             coupling_exner(iCol,iLay)   = exner(iLay,iCol)
-             coupling_rho_zz(iCol,iLay)  = rho_zz(iLay,iCol)
+             MPAS_stateout % theta_m(iCol,iLay) = theta_m(iLay,iCol)
+             MPAS_stateout % exner(iCol,iLay)   = exner(iLay,iCol)
+             MPAS_stateout % rho_zz(iCol,iLay)  = rho_zz(iLay,iCol)
           end do
        end do
     end do
 
-  end subroutine ufs_mpas_to_coupling_data
+  end subroutine ufs_mpas_to_mpas_stateout
 
   !> #########################################################################################
   !> Procedure to update MPAS prognostic tendencies with physics (CCPP) tendencies.
@@ -279,7 +278,7 @@ contains
     use mpas_derived_types, only : mpas_pool_type
     use mpas_pool_routines, only : mpas_pool_get_subpool, mpas_pool_get_array, mpas_pool_get_dimension, mpas_pool_get_config
     use mpas_constants,     only : gravity
-    use MPAS_coupling_data, only : dqdt_dry, rtheta_m_tend
+    use MPAS_typedefs,      only : MPAS_statein
 
     ! Arguments
     type(GFS_stateout_type), intent(in) :: stateout
@@ -413,7 +412,7 @@ contains
         do iLay = 1,nVertLevels
           do iTracer = 1, num_scalars
             iq = mpas_from_ufs_cnst(iTracer)
-            drdt = dqdt_dry(iCol,iLay,iq)
+            drdt = MPAS_statein % dqdt_dry(iCol,iLay,iq)
             ! TKE is updated in place by the PBL scheme (no tendency), so form one here.
             ! DJS2026: MYNN-EDMF outputs the updated SGS TKE scaled by 2x. Is this needed
             ! in MYNN?
@@ -441,7 +440,7 @@ contains
     do ithread = 1,nThreads
        do iCol = cellSolveThreadStart(ithread),cellSolveThreadEnd(ithread)
           do iLay = 1, nVertLevels
-             tend_rtheta_phys(iLay,iCol) = rtheta_m_tend(iCol,iLay)
+             tend_rtheta_phys(iLay,iCol) = MPAS_statein % rtheta_m_tend(iCol,iLay)
           end do
        end do
     end do
@@ -551,7 +550,7 @@ contains
     use mpas_pool_routines, only : mpas_pool_get_subpool, mpas_pool_get_array
     use mpas_pool_routines, only : mpas_pool_get_dimension, mpas_pool_get_config
     use mpas_constants,     only : gravity, rgas, p0, cp
-    use MPAS_coupling_data, only : dqdt_dry, dthetadt_mp, theta_m_new => theta_m
+    use MPAS_typedefs,      only : MPAS_statein, MPAS_stateout
     use mpas_tracer_conversion, only : advance_dry_tracer
     use mpas_atm_boundaries, only : nRelaxZone
 
@@ -631,17 +630,17 @@ contains
           ! Update tracers with the microphysics tendencies, converted to dry air.
           do iTracer = 1,num_scalars
             tracers(iTracer,iLay,iCol) = advance_dry_tracer(tracers(iTracer,iLay,iCol), &
-                 dqdt_dry(iCol,iLay,mpas_from_ufs_cnst(iTracer)), config_dt)
+                 MPAS_statein % dqdt_dry(iCol,iLay,mpas_from_ufs_cnst(iTracer)), config_dt)
           end do
 
           ! Diabatic heating due to microphsyics, save for next time step
-          rt_diabatic_tend(iLay,iCol) = (theta_m_new(iCol,iLay) - theta_m(iLay,iCol)) / config_dt
+          rt_diabatic_tend(iLay,iCol) = (MPAS_stateout % theta_m(iCol,iLay) - theta_m(iLay,iCol)) / config_dt
 
           ! Update modified potential temperature
-          theta_m(iLay,iCol) = theta_m_new(iCol,iLay)
+          theta_m(iLay,iCol) = MPAS_stateout % theta_m(iCol,iLay)
 
           ! Save the straight theta tendency due to microphysics
-          dtheta_dt_mp(iLay,iCol) = dthetadt_mp(iCol,iLay)
+          dtheta_dt_mp(iLay,iCol) = MPAS_statein % dthetadt_mp(iCol,iLay)
 
           ! Density weighted perturbation potential temperature
           rtheta_p(iLay,iCol) = rho_zz(iLay,iCol) * theta_m(iLay,iCol) - rtheta_b(iLay,iCol)
@@ -733,7 +732,7 @@ contains
     ! Tracers and theta_m, in the MPAS convention. These are converted to the physics tracers and
     ! temperature (stateout % gq0/gt0) at the start of the CCPP microphysics group, by the
     ! interstitial schemes mpas_tracer_to_microphysics and mpas_theta_m_to_microphysics.
-    call ufs_mpas_to_coupling_data(mpas_from_ufs_cnst)
+    call ufs_mpas_to_mpas_stateout(mpas_from_ufs_cnst)
 
     ! Update fields needed by microphysics...
     do ithread = 1,nThreads
@@ -1891,7 +1890,7 @@ contains
     use mpas_derived_types, only : mpas_pool_type, MPAS_LOG_WARN, MPAS_LOG_CRIT
     use mpas_pool_routines, only : mpas_pool_get_subpool, mpas_pool_get_array, mpas_pool_get_dimension
     use mpas_log,           only : mpas_log_write
-    use MPAS_coupling_data, only : q_dry
+    use MPAS_typedefs,      only : MPAS_stateout
 
     type(GFS_control_type),  intent(in)    :: control
     type(GFS_tbd_type),      intent(in)    :: tbd
@@ -1956,7 +1955,7 @@ contains
           end if
           oz = max(oz, 0.0_RKIND)
           scalars(kmpas,iLay,iCol)            = real(oz, RKIND)
-          q_dry(iCol,iLay,control%ntoz)       = real(oz, RKIND)
+          MPAS_stateout%q_dry(iCol,iLay,control%ntoz) = real(oz, RKIND)
           statein%qgrs(iCol,iLay,control%ntoz) = oz
           stateout%gq0(iCol,iLay,control%ntoz) = oz
        end do

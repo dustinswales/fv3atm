@@ -169,7 +169,7 @@ set(HOST_METADATA_FILES
 )
 if (MPAS)
   list(APPEND HOST_METADATA_FILES
-    "${HOST_FILES_DIR}/data/MPAS_coupling_data.meta"
+    "${HOST_FILES_DIR}/data/MPAS_typedefs.meta"
   )
 endif()
 

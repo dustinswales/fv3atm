@@ -8,7 +8,7 @@ module MPAS_init
   use GFS_typedefs,       only : GFS_sfcprop_type, GFS_statein_type, GFS_stateout_type, GFS_cldprop_type
   use GFS_typedefs,       only : GFS_radtend_type
   use GFS_typedefs,       only : GFS_coupling_type
-  use MPAS_coupling_data, only : MPAS_coupling_create
+  use MPAS_typedefs,      only : MPAS_statein, MPAS_stateout, is_per_kg_air
   use mpi_f08
 
   implicit none
@@ -96,7 +96,9 @@ contains
     call Cldprop%create(Model)
     call Radtend%create(Model)
     call Coupling%create(Model)
-    call MPAS_coupling_create(Model%ncols, Model%levs, Model%ntrac)
+    call MPAS_statein%create(Model%ncols, Model%levs, Model%ntrac)
+    call MPAS_stateout%create(Model%ncols, Model%levs, Model%ntrac)
+    allocate(is_per_kg_air(Model%ntrac), source=.true.)
 
   end subroutine MPAS_initialize
 
