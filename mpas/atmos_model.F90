@@ -668,7 +668,7 @@ contains
 
     ! Prepare MPAS dycore inputs with CCPP physics outputs.
     start_time = MPI_Wtime()
-    call ufs_microphysics_to_mpas(stateout, mpas_from_ufs_cnst)
+    call ufs_microphysics_to_mpas(mpas_from_ufs_cnst)
     stop_time = MPI_Wtime()
     fromMpClock = fromMpClock + (stop_time - start_time)
 

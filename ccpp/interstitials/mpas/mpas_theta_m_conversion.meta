@@ -1,0 +1,480 @@
+########################################################################
+[ccpp-table-properties]
+  name = mpas_theta_m_to_physics
+  type = scheme
+  module_name = mpas_theta_m_conversion
+  dependencies = mpas_tracer_conversion.F90
+
+[ccpp-arg-table]
+  name = mpas_theta_m_to_physics_init
+  type = scheme
+[im]
+  standard_name = horizontal_dimension
+  long_name = horizontal dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[levs]
+  standard_name = vertical_layer_dimension
+  long_name = vertical layer dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[rvord]
+  standard_name = ratio_of_water_vapor_to_dry_air_gas_constants_of_dynamics
+  long_name = rv/rd used by the dynamical core
+  units = none
+  dimensions = ()
+  type = real
+  kind = kind_dyn
+  intent = in
+[theta_m]
+  standard_name = modified_air_potential_temperature
+  long_name = MPAS modified (moist) potential temperature
+  units = K
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[exner]
+  standard_name = dimensionless_exner_function_of_dynamics
+  long_name = Exner function in the dynamical core
+  units = none
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[qv_dry]
+  standard_name = water_vapor_mixing_ratio_wrt_dry_air_of_dynamics
+  long_name = water vapor mixing ratio with respect to dry air
+  units = kg kg-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[zi]
+  standard_name = height_at_level_interface
+  long_name = height at layer interfaces
+  units = m
+  dimensions = (horizontal_dimension,vertical_interface_dimension)
+  type = real
+  kind = kind_phys
+  intent = in
+[tgrs]
+  standard_name = physics_timestep_initial_air_temperature
+  long_name = air temperature at the beginning of the physics timestep
+  units = K
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[tgri]
+  standard_name = physics_timestep_initial_air_temperature_at_interface
+  long_name = air temperature at layer interfaces at the beginning of the physics timestep
+  units = K
+  dimensions = (horizontal_dimension,vertical_interface_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[gt0]
+  standard_name = air_temperature
+  long_name = air temperature
+  units = K
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[errmsg]
+  standard_name = ccpp_error_message
+  long_name = error message for error handling in CCPP
+  units = none
+  dimensions = ()
+  type = character
+  kind = len=*
+  intent = out
+[errflg]
+  standard_name = ccpp_error_code
+  long_name = error code for error handling in CCPP
+  units = 1
+  dimensions = ()
+  type = integer
+  intent = out
+
+[ccpp-arg-table]
+  name = mpas_theta_m_to_physics_timestep_init
+  type = scheme
+[im]
+  standard_name = horizontal_dimension
+  long_name = horizontal dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[levs]
+  standard_name = vertical_layer_dimension
+  long_name = vertical layer dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[rvord]
+  standard_name = ratio_of_water_vapor_to_dry_air_gas_constants_of_dynamics
+  long_name = rv/rd used by the dynamical core
+  units = none
+  dimensions = ()
+  type = real
+  kind = kind_dyn
+  intent = in
+[theta_m]
+  standard_name = modified_air_potential_temperature
+  long_name = MPAS modified (moist) potential temperature
+  units = K
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[exner]
+  standard_name = dimensionless_exner_function_of_dynamics
+  long_name = Exner function in the dynamical core
+  units = none
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[qv_dry]
+  standard_name = water_vapor_mixing_ratio_wrt_dry_air_of_dynamics
+  long_name = water vapor mixing ratio with respect to dry air
+  units = kg kg-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[zi]
+  standard_name = height_at_level_interface
+  long_name = height at layer interfaces
+  units = m
+  dimensions = (horizontal_dimension,vertical_interface_dimension)
+  type = real
+  kind = kind_phys
+  intent = in
+[tgrs]
+  standard_name = physics_timestep_initial_air_temperature
+  long_name = air temperature at the beginning of the physics timestep
+  units = K
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[tgri]
+  standard_name = physics_timestep_initial_air_temperature_at_interface
+  long_name = air temperature at layer interfaces at the beginning of the physics timestep
+  units = K
+  dimensions = (horizontal_dimension,vertical_interface_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[errmsg]
+  standard_name = ccpp_error_message
+  long_name = error message for error handling in CCPP
+  units = none
+  dimensions = ()
+  type = character
+  kind = len=*
+  intent = out
+[errflg]
+  standard_name = ccpp_error_code
+  long_name = error code for error handling in CCPP
+  units = 1
+  dimensions = ()
+  type = integer
+  intent = out
+
+########################################################################
+[ccpp-table-properties]
+  name = mpas_theta_m_to_microphysics
+  type = scheme
+  module_name = mpas_theta_m_conversion
+  dependencies = mpas_tracer_conversion.F90
+
+[ccpp-arg-table]
+  name = mpas_theta_m_to_microphysics_run
+  type = scheme
+[im]
+  standard_name = horizontal_dimension
+  long_name = horizontal dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[levs]
+  standard_name = vertical_layer_dimension
+  long_name = vertical layer dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[rvord]
+  standard_name = ratio_of_water_vapor_to_dry_air_gas_constants_of_dynamics
+  long_name = rv/rd used by the dynamical core
+  units = none
+  dimensions = ()
+  type = real
+  kind = kind_dyn
+  intent = in
+[theta_m]
+  standard_name = modified_air_potential_temperature
+  long_name = MPAS modified (moist) potential temperature
+  units = K
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[exner]
+  standard_name = dimensionless_exner_function_of_dynamics
+  long_name = Exner function in the dynamical core
+  units = none
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[qv_dry]
+  standard_name = water_vapor_mixing_ratio_wrt_dry_air_of_dynamics
+  long_name = water vapor mixing ratio with respect to dry air
+  units = kg kg-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[gt0]
+  standard_name = air_temperature
+  long_name = air temperature
+  units = K
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[errmsg]
+  standard_name = ccpp_error_message
+  long_name = error message for error handling in CCPP
+  units = none
+  dimensions = ()
+  type = character
+  kind = len=*
+  intent = out
+[errflg]
+  standard_name = ccpp_error_code
+  long_name = error code for error handling in CCPP
+  units = 1
+  dimensions = ()
+  type = integer
+  intent = out
+
+########################################################################
+[ccpp-table-properties]
+  name = mpas_theta_m_tend_to_dycore
+  type = scheme
+  module_name = mpas_theta_m_conversion
+  dependencies = mpas_tracer_conversion.F90
+
+[ccpp-arg-table]
+  name = mpas_theta_m_tend_to_dycore_run
+  type = scheme
+[im]
+  standard_name = horizontal_dimension
+  long_name = horizontal dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[levs]
+  standard_name = vertical_layer_dimension
+  long_name = vertical layer dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[rvord]
+  standard_name = ratio_of_water_vapor_to_dry_air_gas_constants_of_dynamics
+  long_name = rv/rd used by the dynamical core
+  units = none
+  dimensions = ()
+  type = real
+  kind = kind_dyn
+  intent = in
+[theta_m]
+  standard_name = modified_air_potential_temperature
+  long_name = MPAS modified (moist) potential temperature
+  units = K
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[exner]
+  standard_name = dimensionless_exner_function_of_dynamics
+  long_name = Exner function in the dynamical core
+  units = none
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[rho_zz]
+  standard_name = dry_air_density_over_vertical_coordinate_metric
+  long_name = dry air density divided by d(zeta)/dz
+  units = kg m-3
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[qv_dry]
+  standard_name = water_vapor_mixing_ratio_wrt_dry_air_of_dynamics
+  long_name = water vapor mixing ratio with respect to dry air
+  units = kg kg-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[dqvdt_dry]
+  standard_name = process_split_cumulative_tendency_of_water_vapor_mixing_ratio_wrt_dry_air
+  long_name = tendency of water vapor mixing ratio with respect to dry air
+  units = kg kg-1 s-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dbl_prec
+  intent = in
+[dtdt]
+  standard_name = process_split_cumulative_tendency_of_air_temperature
+  long_name = air temperature tendency due to model physics
+  units = K s-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = in
+[rtheta_m_tend]
+  standard_name = tendency_of_modified_air_potential_temperature_times_dry_air_density_over_vertical_coordinate_metric
+  long_name = density-weighted tendency of modified potential temperature due to the physics group
+  units = kg K m-3 s-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = out
+[errmsg]
+  standard_name = ccpp_error_message
+  long_name = error message for error handling in CCPP
+  units = none
+  dimensions = ()
+  type = character
+  kind = len=*
+  intent = out
+[errflg]
+  standard_name = ccpp_error_code
+  long_name = error code for error handling in CCPP
+  units = 1
+  dimensions = ()
+  type = integer
+  intent = out
+
+########################################################################
+[ccpp-table-properties]
+  name = mpas_theta_m_from_microphysics
+  type = scheme
+  module_name = mpas_theta_m_conversion
+  dependencies = mpas_tracer_conversion.F90
+
+[ccpp-arg-table]
+  name = mpas_theta_m_from_microphysics_run
+  type = scheme
+[im]
+  standard_name = horizontal_dimension
+  long_name = horizontal dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[levs]
+  standard_name = vertical_layer_dimension
+  long_name = vertical layer dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[rvord]
+  standard_name = ratio_of_water_vapor_to_dry_air_gas_constants_of_dynamics
+  long_name = rv/rd used by the dynamical core
+  units = none
+  dimensions = ()
+  type = real
+  kind = kind_dyn
+  intent = in
+[dt]
+  standard_name = timestep_of_mpas_dynamics
+  long_name = MPAS dynamics timestep
+  units = s
+  dimensions = ()
+  type = real
+  kind = kind_dyn
+  intent = in
+[exner]
+  standard_name = dimensionless_exner_function_of_dynamics
+  long_name = Exner function in the dynamical core
+  units = none
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[qv_dry]
+  standard_name = water_vapor_mixing_ratio_wrt_dry_air_of_dynamics
+  long_name = water vapor mixing ratio with respect to dry air
+  units = kg kg-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[dqvdt_dry]
+  standard_name = process_split_cumulative_tendency_of_water_vapor_mixing_ratio_wrt_dry_air
+  long_name = tendency of water vapor mixing ratio with respect to dry air
+  units = kg kg-1 s-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dbl_prec
+  intent = in
+[dtdt]
+  standard_name = process_split_cumulative_tendency_of_air_temperature
+  long_name = air temperature tendency due to model physics
+  units = K s-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = in
+[theta_m]
+  standard_name = modified_air_potential_temperature
+  long_name = MPAS modified (moist) potential temperature
+  units = K
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = inout
+[dthetadt]
+  standard_name = tendency_of_air_potential_temperature_due_to_microphysics_group
+  long_name = tendency of potential temperature due to the microphysics group
+  units = K s-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = out
+[errmsg]
+  standard_name = ccpp_error_message
+  long_name = error message for error handling in CCPP
+  units = none
+  dimensions = ()
+  type = character
+  kind = len=*
+  intent = out
+[errflg]
+  standard_name = ccpp_error_code
+  long_name = error code for error handling in CCPP
+  units = 1
+  dimensions = ()
+  type = integer
+  intent = out

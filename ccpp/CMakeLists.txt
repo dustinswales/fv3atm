@@ -145,8 +145,11 @@ endif()
 
 # Dycore (MPAS) specific interstitial files.
 if (MPAS)
+  set(INTERSTITIAL_FILES_DIR "${CMAKE_SOURCE_DIR}/${PARENT_DIR}/ccpp/interstitials/mpas")
   list(APPEND SCHEME_METADATA_FILES
     "${SCHEME_FILES_DIR}/Interstitials/UFS_SCM_NEPTUNE/GFS_rad_time_vary.mpas.meta"
+    "${INTERSTITIAL_FILES_DIR}/mpas_tracer_conversion.meta"
+    "${INTERSTITIAL_FILES_DIR}/mpas_theta_m_conversion.meta"
   )
 endif()
 
@@ -164,6 +167,11 @@ set(HOST_METADATA_FILES
    "${HOST_FILES_DIR}/data/CCPP_data.meta"
    "physics/physics/hooks/physcons.meta"
 )
+if (MPAS)
+  list(APPEND HOST_METADATA_FILES
+    "${HOST_FILES_DIR}/data/MPAS_coupling_data.meta"
+  )
+endif()
 
 # Create list of host source files from metadata files
 ccpp_source_files(HOST_FORTRAN_FILES ${HOST_METADATA_FILES})
@@ -276,7 +284,8 @@ if(CCPP_32BIT)
 else()
   set(KIND_PHYS "REAL64")
 endif()
-if(32BIT)
+# The MPAS dynamical core is always built with SINGLE_PRECISION (see ../CMakeLists.txt).
+if(32BIT OR MPAS)
   set(KIND_DYN "REAL32")
 else()
   set(KIND_DYN "REAL64")
