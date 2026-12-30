@@ -150,6 +150,8 @@ if (MPAS)
     "${SCHEME_FILES_DIR}/Interstitials/UFS_SCM_NEPTUNE/GFS_rad_time_vary.mpas.meta"
     "${INTERSTITIAL_FILES_DIR}/mpas_tracer_conversion.meta"
     "${INTERSTITIAL_FILES_DIR}/mpas_theta_m_conversion.meta"
+    "${INTERSTITIAL_FILES_DIR}/mpas_geopotential_conversion.meta"
+    "${INTERSTITIAL_FILES_DIR}/mpas_omega_conversion.meta"
   )
 endif()
 

@@ -1,0 +1,232 @@
+########################################################################
+[ccpp-table-properties]
+  name = mpas_omega_to_physics
+  type = scheme
+  module_name = mpas_omega_conversion
+  dependencies = 
+
+[ccpp-arg-table]
+  name = mpas_omega_to_physics_init
+  type = scheme
+[im]
+  standard_name = horizontal_dimension
+  long_name = horizontal dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[levs]
+  standard_name = vertical_layer_dimension
+  long_name = vertical layer dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[gravity]
+  standard_name = gravitational_acceleration_of_dynamics
+  long_name = gravitational acceleration used by the dynamical core
+  units = m s-2
+  dimensions = ()
+  type = real
+  kind = kind_dyn
+  intent = in
+[w]
+  standard_name = upward_air_velocity_at_interface_of_dynamics
+  long_name = vertical velocity at layer interfaces in the dynamical core
+  units = m s-1
+  dimensions = (horizontal_dimension,vertical_interface_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[zz]
+  standard_name = vertical_coordinate_metric_of_dynamics
+  long_name = d(zeta)/dz, vertical metric of the MPAS height coordinate
+  units = none
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[rho_zz]
+  standard_name = dry_air_density_over_vertical_coordinate_metric
+  long_name = dry air density divided by d(zeta)/dz
+  units = kg m-3
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[vvl]
+  standard_name = lagrangian_tendency_of_air_pressure
+  long_name = layer mean vertical velocity
+  units = Pa s-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[errmsg]
+  standard_name = ccpp_error_message
+  long_name = error message for error handling in CCPP
+  units = none
+  dimensions = ()
+  type = character
+  kind = len=*
+  intent = out
+[errflg]
+  standard_name = ccpp_error_code
+  long_name = error code for error handling in CCPP
+  units = 1
+  dimensions = ()
+  type = integer
+  intent = out
+
+[ccpp-arg-table]
+  name = mpas_omega_to_physics_timestep_init
+  type = scheme
+[im]
+  standard_name = horizontal_dimension
+  long_name = horizontal dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[levs]
+  standard_name = vertical_layer_dimension
+  long_name = vertical layer dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[gravity]
+  standard_name = gravitational_acceleration_of_dynamics
+  long_name = gravitational acceleration used by the dynamical core
+  units = m s-2
+  dimensions = ()
+  type = real
+  kind = kind_dyn
+  intent = in
+[w]
+  standard_name = upward_air_velocity_at_interface_of_dynamics
+  long_name = vertical velocity at layer interfaces in the dynamical core
+  units = m s-1
+  dimensions = (horizontal_dimension,vertical_interface_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[zz]
+  standard_name = vertical_coordinate_metric_of_dynamics
+  long_name = d(zeta)/dz, vertical metric of the MPAS height coordinate
+  units = none
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[rho_zz]
+  standard_name = dry_air_density_over_vertical_coordinate_metric
+  long_name = dry air density divided by d(zeta)/dz
+  units = kg m-3
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[vvl]
+  standard_name = lagrangian_tendency_of_air_pressure
+  long_name = layer mean vertical velocity
+  units = Pa s-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[errmsg]
+  standard_name = ccpp_error_message
+  long_name = error message for error handling in CCPP
+  units = none
+  dimensions = ()
+  type = character
+  kind = len=*
+  intent = out
+[errflg]
+  standard_name = ccpp_error_code
+  long_name = error code for error handling in CCPP
+  units = 1
+  dimensions = ()
+  type = integer
+  intent = out
+
+########################################################################
+[ccpp-table-properties]
+  name = mpas_omega_to_microphysics
+  type = scheme
+  module_name = mpas_omega_conversion
+  dependencies = 
+
+[ccpp-arg-table]
+  name = mpas_omega_to_microphysics_run
+  type = scheme
+[im]
+  standard_name = horizontal_dimension
+  long_name = horizontal dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[levs]
+  standard_name = vertical_layer_dimension
+  long_name = vertical layer dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[gravity]
+  standard_name = gravitational_acceleration_of_dynamics
+  long_name = gravitational acceleration used by the dynamical core
+  units = m s-2
+  dimensions = ()
+  type = real
+  kind = kind_dyn
+  intent = in
+[w]
+  standard_name = upward_air_velocity_at_interface_of_dynamics
+  long_name = vertical velocity at layer interfaces in the dynamical core
+  units = m s-1
+  dimensions = (horizontal_dimension,vertical_interface_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[zz]
+  standard_name = vertical_coordinate_metric_of_dynamics
+  long_name = d(zeta)/dz, vertical metric of the MPAS height coordinate
+  units = none
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[rho_zz]
+  standard_name = dry_air_density_over_vertical_coordinate_metric
+  long_name = dry air density divided by d(zeta)/dz
+  units = kg m-3
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+  intent = in
+[vvl]
+  standard_name = lagrangian_tendency_of_air_pressure
+  long_name = layer mean vertical velocity
+  units = Pa s-1
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[errmsg]
+  standard_name = ccpp_error_message
+  long_name = error message for error handling in CCPP
+  units = none
+  dimensions = ()
+  type = character
+  kind = len=*
+  intent = out
+[errflg]
+  standard_name = ccpp_error_code
+  long_name = error code for error handling in CCPP
+  units = 1
+  dimensions = ()
+  type = integer
+  intent = out

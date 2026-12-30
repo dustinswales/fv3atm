@@ -48,6 +48,8 @@ module MPAS_typedefs
      real(kind=kind_dyn), pointer :: theta_m(:,:) => null() !< modified potential temperature (K)
      real(kind=kind_dyn), pointer :: exner(:,:)   => null() !< Exner function
      real(kind=kind_dyn), pointer :: rho_zz(:,:)  => null() !< dry air density divided by d(zeta)/dz (kg m-3)
+     real(kind=kind_dyn), pointer :: zz(:,:)      => null() !< d(zeta)/dz, vertical metric
+     real(kind=kind_dyn), pointer :: w(:,:)       => null() !< vertical velocity at layer interfaces (m s-1)
    contains
      procedure :: create => mpas_stateout_create
   end type MPAS_stateout_type
@@ -60,8 +62,9 @@ module MPAS_typedefs
   logical, allocatable, save, target :: is_per_kg_air(:)
 
   !> MPAS constants and time step
-  real(kind=kind_dyn), save, target :: mpas_rvord = 0._kind_dyn !< Rv/Rd used by MPAS
-  real(kind=kind_dyn), save, target :: mpas_dt    = 0._kind_dyn !< MPAS time step (s)
+  real(kind=kind_dyn), save, target :: mpas_rvord   = 0._kind_dyn !< Rv/Rd used by MPAS
+  real(kind=kind_dyn), save, target :: mpas_gravity = 0._kind_dyn !< gravitational acceleration used by MPAS (m s-2)
+  real(kind=kind_dyn), save, target :: mpas_dt      = 0._kind_dyn !< MPAS time step (s)
 
 contains
 
@@ -83,6 +86,8 @@ contains
     allocate(Stateout%theta_m(ncols,levs),     source=0._kind_dyn)
     allocate(Stateout%exner(ncols,levs),       source=0._kind_dyn)
     allocate(Stateout%rho_zz(ncols,levs),      source=0._kind_dyn)
+    allocate(Stateout%zz(ncols,levs),          source=0._kind_dyn)
+    allocate(Stateout%w(ncols,levs+1),         source=0._kind_dyn)
 
   end subroutine mpas_stateout_create
 

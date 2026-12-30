@@ -5,6 +5,8 @@
     <subcycle loop="1">
       <scheme>mpas_tracer_to_physics</scheme>
       <scheme>mpas_theta_m_to_physics</scheme>
+      <scheme>mpas_geopotential_to_physics</scheme>
+      <scheme>mpas_omega_to_physics</scheme>
       <scheme>GFS_time_vary_pre</scheme>
       <scheme>GFS_rrtmg_setup</scheme>
       <scheme>GFS_rad_time_vary</scheme>
@@ -60,6 +62,7 @@
     <subcycle loop="1">
       <scheme>mpas_tracer_to_microphysics</scheme>
       <scheme>mpas_theta_m_to_microphysics</scheme>
+      <scheme>mpas_omega_to_microphysics</scheme>
       <scheme>mp_tempo</scheme>
       <scheme>mp_tempo_post</scheme>
       <scheme>GFS_MP_generic_post</scheme>

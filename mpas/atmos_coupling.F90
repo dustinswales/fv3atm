@@ -61,7 +61,7 @@ contains
     real(kind=RKIND) :: rho1, rho2, tem1, tem2
     real(kind=RKIND), pointer :: ux(:,:), uy(:,:), rho_zz(:,:), zgrid(:,:), zz(:,:)
     real(kind=RKIND), pointer :: exner(:,:), tracers(:,:,:), pressure_b(:,:), pressure_p(:,:)
-    real(kind=RKIND), pointer :: w(:,:), surface_pressure(:), rho(:,:)
+    real(kind=RKIND), pointer :: surface_pressure(:)
     real(RKIND), pointer :: sfc_albedo(:),sfc_emiss(:)
     character(len=*), parameter :: subname = 'atmos_coupling::ufs_mpas_to_physics'
 
@@ -86,7 +86,6 @@ contains
     call mpas_pool_get_array(diag_pool,  'uReconstructZonal',      ux)
     call mpas_pool_get_array(diag_pool,  'uReconstructMeridional', uy)
     call mpas_pool_get_array(state_pool, 'scalars',                tracers, timeLevel=1)
-    call mpas_pool_get_array(state_pool, 'w',                      w, timeLevel=1)
     call mpas_pool_get_array(diag_pool,  'exner',                  exner)
     call mpas_pool_get_array(mesh_pool,  'zgrid',                  zgrid)
     call mpas_pool_get_array(mesh_pool,  'zz',                     zz)
@@ -97,12 +96,9 @@ contains
     call mpas_pool_get_array(diag_phys,  'sfc_albedo',             sfc_albedo)
     call mpas_pool_get_array(diag_phys,  'sfc_emiss' ,             sfc_emiss)
 
-    ! Local variables
-    allocate(rho( nCellsSolve, nVertLevels))
-
-    ! Tracers and theta_m, in the MPAS convention. These are converted to the physics tracers and
-    ! temperature (statein % qgrs/tgrs/tgri) by the CCPP interstitial schemes mpas_tracer_to_physics
-    ! and mpas_theta_m_to_physics, in the CCPP init and timestep_init phases.
+    ! MPAS state used by the CCPP interstitial schemes in ccpp/interstitials/mpas. In the CCPP init
+    ! and timestep_init phases, these set the physics tracers (statein % qgrs), temperature
+    ! (statein % tgrs/tgri), geopotential (statein % phil/phii) and omega (statein % vvl).
     call ufs_mpas_to_mpas_stateout(mpas_from_ufs_cnst)
 
     ! Copy fields from MPAS data containers to physics data containers.
@@ -111,20 +107,14 @@ contains
     do ithread = 1,nThreads
        do iCol = cellSolveThreadStart(ithread),cellSolveThreadEnd(ithread)
           do iLay = 1,nVertLevels
-             ! Air density (rho) (TODO: Pass to CCPP Physics)
-             rho(iCol,iLay) = zz(iLay,iCol) * rho_zz(iLay,iCol)
-
              ! Winds at grid center
              statein % ugrs(iCol,iLay)   = ux(iLay,iCol)
              statein % vgrs(iCol,iLay)   = uy(iLay,iCol)
 
-             ! Layer geopotential and height. CCPP geopotential is relative to the
-             ! model surface, so subtract the terrain height.
-             statein % phil(iCol,iLay)   = (0.5*(zgrid(iLay+1,iCol)+zgrid(iLay,iCol)) - zgrid(1,iCol))*gravity
+             ! Layer height.
              statein % zgrid(iCol,iLay)  = 0.5*(zgrid(iLay+1,iCol)+zgrid(iLay,iCol))
 
-             ! Level geopotential and height.
-             statein % phii(iCol,iLay)   = (zgrid(iLay,iCol) - zgrid(1,iCol))*gravity
+             ! Level height.
              statein % zigrid(iCol,iLay) = zgrid(iLay,iCol)
 
              ! Layer thickness.
@@ -132,12 +122,8 @@ contains
 
              ! Exner funciton
              statein % prslk(iCol,iLay)  = exner(iLay,iCol)
-
-             ! MPAS provides vertical velocity at interfaces, compute layer mean, and convert from w -> omega
-             statein % vvl(iCol,iLay) =  -0.5*(w(iLay,iCol) + w(iLay+1,iCol))*rho(iCol,iLay)*gravity
           end do
           do iLay = nVertLevels,nVertLevels+1
-             statein % phii(iCol,iLay)     = (zgrid(iLay,iCol) - zgrid(1,iCol))*gravity
              statein % zigrid(iCol,iLay)   = zgrid(iLay,iCol)
              statein % dzgrid(iCol,iLay-1) = zgrid(iLay,iCol) - zgrid(iLay-1,iCol)
           end do
@@ -182,7 +168,6 @@ contains
     stateout % dvdt(:,:)   = 0._RKIND
 
     ! Housekeeping
-    deallocate (rho)
     nullify (mesh_pool)
     nullify (state_pool)
     nullify (diag_pool)
@@ -196,11 +181,11 @@ contains
   !>
   !> #########################################################################################
   subroutine ufs_mpas_to_mpas_stateout(mpas_from_ufs_cnst)
-    use MPAS_typedefs,      only : MPAS_stateout, is_per_kg_air, mpas_rvord, mpas_dt
+    use MPAS_typedefs,      only : MPAS_stateout, is_per_kg_air, mpas_rvord, mpas_gravity, mpas_dt
     use mpas_derived_types, only : mpas_pool_type
     use mpas_pool_routines, only : mpas_pool_get_subpool, mpas_pool_get_array
     use mpas_pool_routines, only : mpas_pool_get_dimension, mpas_pool_get_config
-    use mpas_constants,     only : rvord
+    use mpas_constants,     only : rvord, gravity
 
     ! Arguments
     integer, pointer, intent(in) :: mpas_from_ufs_cnst(:)
@@ -211,6 +196,7 @@ contains
     integer, pointer :: num_scalars, nVertLevels
     integer, pointer :: nThreads, cellSolveThreadStart(:), cellSolveThreadEnd(:)
     real(kind=RKIND), pointer :: tracers(:,:,:), theta_m(:,:), rho_zz(:,:), exner(:,:), config_dt
+    real(kind=RKIND), pointer :: zz(:,:), w(:,:)
     logical, allocatable :: per_kg(:)
 
     ! Get openMP information
@@ -228,11 +214,14 @@ contains
     call mpas_pool_get_array(state_pool, 'scalars', tracers, timeLevel=1)
     call mpas_pool_get_array(state_pool, 'theta_m', theta_m, timeLevel=1)
     call mpas_pool_get_array(state_pool, 'rho_zz',  rho_zz,  timeLevel=1)
+    call mpas_pool_get_array(state_pool, 'w',       w,       timeLevel=1)
     call mpas_pool_get_array(diag_pool,  'exner',   exner)
+    call mpas_pool_get_array(mesh_pool,  'zz',      zz)
     call mpas_pool_get_config(domain_ptr % blocklist % configs, 'config_dt', config_dt)
 
-    mpas_dt    = config_dt
-    mpas_rvord = rvord
+    mpas_dt      = config_dt
+    mpas_rvord   = rvord
+    mpas_gravity = gravity
 
     ! Identify which scalars need conversion to dry mass or number mixing ratios.
     allocate(per_kg(num_scalars))
@@ -251,6 +240,10 @@ contains
              MPAS_stateout % theta_m(iCol,iLay) = theta_m(iLay,iCol)
              MPAS_stateout % exner(iCol,iLay)   = exner(iLay,iCol)
              MPAS_stateout % rho_zz(iCol,iLay)  = rho_zz(iLay,iCol)
+             MPAS_stateout % zz(iCol,iLay)      = zz(iLay,iCol)
+          end do
+          do iLay = 1,nVertLevels+1
+             MPAS_stateout % w(iCol,iLay) = w(iLay,iCol)
           end do
        end do
     end do
@@ -687,7 +680,6 @@ contains
     use GFS_typedefs,         only : GFS_stateout_type, GFS_statein_type
     use mpas_derived_types,   only : mpas_pool_type
     use mpas_pool_routines,   only : mpas_pool_get_subpool, mpas_pool_get_array, mpas_pool_get_dimension
-    use mpas_constants,       only : gravity
 
     ! Arguments
     type(GFS_stateout_type), intent(inout) :: stateout
@@ -699,9 +691,8 @@ contains
     integer :: ithread, iCol, iLay
     integer, pointer :: nVertLevels, nCellsSolve, index_qv
     integer, pointer :: nThreads, cellSolveThreadStart(:), cellSolveThreadEnd(:)
-    real(kind=RKIND), pointer :: rho_zz(:,:), zz(:,:), zgrid(:,:), exner(:,:)
-    real(kind=RKIND), pointer :: tracers(:,:,:), w(:,:), pressure_b(:,:), pressure_p(:,:)
-    real(kind=RKIND) :: rho
+    real(kind=RKIND), pointer :: zgrid(:,:), exner(:,:)
+    real(kind=RKIND), pointer :: tracers(:,:,:), pressure_b(:,:), pressure_p(:,:)
     character(len=*), parameter :: subname = 'atmos_coupling::ufs_mpas_to_microphysics'
 
     ! Get openMP information
@@ -720,28 +711,21 @@ contains
     call mpas_pool_get_dimension(state_pool, 'index_qv',    index_qv)
 
     ! Grab fields from MPAS pools
-    call mpas_pool_get_array(state_pool, 'rho_zz',  rho_zz,  timeLevel=1)
     call mpas_pool_get_array(state_pool, 'scalars', tracers, timeLevel=1)
-    call mpas_pool_get_array(state_pool, 'w',       w,       timeLevel=1)
-    call mpas_pool_get_array(mesh_pool,  'zz',      zz)
     call mpas_pool_get_array(mesh_pool,  'zgrid',   zgrid)
     call mpas_pool_get_array(diag_pool,  'exner',   exner)
     call mpas_pool_get_array(diag_pool,  'pressure_base',    pressure_b)
     call mpas_pool_get_array(diag_pool,  'pressure_p',       pressure_p)
 
-    ! Tracers and theta_m, in the MPAS convention. These are converted to the physics tracers and
-    ! temperature (stateout % gq0/gt0) at the start of the CCPP microphysics group, by the
-    ! interstitial schemes mpas_tracer_to_microphysics and mpas_theta_m_to_microphysics.
+    ! MPAS state used by the CCPP interstitial schemes in ccpp/interstitials/mpas. At the start of
+    ! the CCPP microphysics group, these set the physics tracers (stateout % gq0), temperature
+    ! (stateout % gt0) and omega (statein % vvl).
     call ufs_mpas_to_mpas_stateout(mpas_from_ufs_cnst)
 
     ! Update fields needed by microphysics...
     do ithread = 1,nThreads
        do iCol = cellSolveThreadStart(ithread),cellSolveThreadEnd(ithread)
           do iLay = 1,nVertLevels
-             ! Vertical velocity (w -> omega)
-             rho = zz(iLay,iCol) * rho_zz(iLay,iCol)
-             statein % vvl(iCol,iLay) = -0.5*(w(iLay,iCol) + w(iLay+1,iCol))*rho*gravity
-
              ! Non-hydrostatic pressure
              statein % prsl(iCol,iLay) = pressure_p(iLay,iCol) + pressure_b(iLay,iCol)
              statein % prsi(iCol,iLay) = exner(iLay,iCol)

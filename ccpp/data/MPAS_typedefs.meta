@@ -80,6 +80,20 @@
   dimensions = (horizontal_dimension,vertical_layer_dimension)
   type = real
   kind = kind_dyn
+[zz]
+  standard_name = vertical_coordinate_metric_of_dynamics
+  long_name = d(zeta)/dz, vertical metric of the MPAS height coordinate
+  units = none
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_dyn
+[w]
+  standard_name = upward_air_velocity_at_interface_of_dynamics
+  long_name = vertical velocity at layer interfaces in the dynamical core
+  units = m s-1
+  dimensions = (horizontal_dimension,vertical_interface_dimension)
+  type = real
+  kind = kind_dyn
 
 ########################################################################
 [ccpp-table-properties]
@@ -112,6 +126,13 @@
   standard_name = ratio_of_water_vapor_to_dry_air_gas_constants_of_dynamics
   long_name = rv/rd used by the dynamical core
   units = none
+  dimensions = ()
+  type = real
+  kind = kind_dyn
+[mpas_gravity]
+  standard_name = gravitational_acceleration_of_dynamics
+  long_name = gravitational acceleration used by the dynamical core
+  units = m s-2
   dimensions = ()
   type = real
   kind = kind_dyn

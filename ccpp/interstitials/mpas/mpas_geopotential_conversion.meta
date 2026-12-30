@@ -1,0 +1,136 @@
+########################################################################
+[ccpp-table-properties]
+  name = mpas_geopotential_to_physics
+  type = scheme
+  module_name = mpas_geopotential_conversion
+  dependencies = 
+
+[ccpp-arg-table]
+  name = mpas_geopotential_to_physics_init
+  type = scheme
+[im]
+  standard_name = horizontal_dimension
+  long_name = horizontal dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[levs]
+  standard_name = vertical_layer_dimension
+  long_name = vertical layer dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[gravity]
+  standard_name = gravitational_acceleration_of_dynamics
+  long_name = gravitational acceleration used by the dynamical core
+  units = m s-2
+  dimensions = ()
+  type = real
+  kind = kind_dyn
+  intent = in
+[zi]
+  standard_name = height_at_level_interface
+  long_name = height at layer interfaces
+  units = m
+  dimensions = (horizontal_dimension,vertical_interface_dimension)
+  type = real
+  kind = kind_phys
+  intent = in
+[phil]
+  standard_name = geopotential
+  long_name = geopotential at model layer centers
+  units = m2 s-2
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[phii]
+  standard_name = geopotential_at_interface
+  long_name = geopotential at model layer interfaces
+  units = m2 s-2
+  dimensions = (horizontal_dimension,vertical_interface_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[errmsg]
+  standard_name = ccpp_error_message
+  long_name = error message for error handling in CCPP
+  units = none
+  dimensions = ()
+  type = character
+  kind = len=*
+  intent = out
+[errflg]
+  standard_name = ccpp_error_code
+  long_name = error code for error handling in CCPP
+  units = 1
+  dimensions = ()
+  type = integer
+  intent = out
+
+[ccpp-arg-table]
+  name = mpas_geopotential_to_physics_timestep_init
+  type = scheme
+[im]
+  standard_name = horizontal_dimension
+  long_name = horizontal dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[levs]
+  standard_name = vertical_layer_dimension
+  long_name = vertical layer dimension
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[gravity]
+  standard_name = gravitational_acceleration_of_dynamics
+  long_name = gravitational acceleration used by the dynamical core
+  units = m s-2
+  dimensions = ()
+  type = real
+  kind = kind_dyn
+  intent = in
+[zi]
+  standard_name = height_at_level_interface
+  long_name = height at layer interfaces
+  units = m
+  dimensions = (horizontal_dimension,vertical_interface_dimension)
+  type = real
+  kind = kind_phys
+  intent = in
+[phil]
+  standard_name = geopotential
+  long_name = geopotential at model layer centers
+  units = m2 s-2
+  dimensions = (horizontal_dimension,vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[phii]
+  standard_name = geopotential_at_interface
+  long_name = geopotential at model layer interfaces
+  units = m2 s-2
+  dimensions = (horizontal_dimension,vertical_interface_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[errmsg]
+  standard_name = ccpp_error_message
+  long_name = error message for error handling in CCPP
+  units = none
+  dimensions = ()
+  type = character
+  kind = len=*
+  intent = out
+[errflg]
+  standard_name = ccpp_error_code
+  long_name = error code for error handling in CCPP
+  units = 1
+  dimensions = ()
+  type = integer
+  intent = out
